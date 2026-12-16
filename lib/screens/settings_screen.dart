@@ -13,6 +13,7 @@ import '../widgets/home_layout_editor.dart';
 import '../widgets/settings/storage_settings.dart';
 import '../widgets/settings_scaffold.dart';
 import 'settings/login_methods_screen.dart';
+import 'couple_tools_screen.dart';
 import '../widgets/settings/app_motion_row.dart';
 import '../widgets/settings/time_zone_row.dart';
 
@@ -271,6 +272,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             subtitle: trKey('set.homeHint'),
             trailing: const SettingsChevron(),
             onTap: () => _openSection(trKey('homeLayoutTitle'), _homeRows),
+          ),
+          SettingsRow(
+            icon: Icons.favorite_rounded,
+            title: '情侣工具',
+            subtitle: '纪念日 · 点菜 · 自动报备 · 使用统计 · 紧急联系',
+            trailing: const SettingsChevron(),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CoupleToolsScreen())),
           ),
           SettingsRow(
             icon: Icons.notifications_rounded,

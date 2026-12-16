@@ -19,6 +19,8 @@ import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
 import com.google.firebase.messaging.FirebaseMessaging
 import io.flutter.plugin.common.MethodChannel
+import android.app.usage.UsageStatsManager
+import android.provider.Settings
 import com.togetherly.love.restore.RestoreKeyBridge
 
 class MainActivity : FlutterActivity() {
@@ -153,6 +155,33 @@ class MainActivity : FlutterActivity() {
         com.togetherly.love.location.PairLocationBridge.attach(flutterEngine.dartExecutor.binaryMessenger, this)
         // Уведомления «А»: свои уведомления Dart рисует тем же видом, что пуш.
         com.togetherly.love.notif.NotifChannel.attach(flutterEngine.dartExecutor.binaryMessenger, this)
+
+        // 情侣工具（二改新增）：App使用统计/紧急拨号/系统投屏
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "love_app/couple_tools")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "usageStats" -> {
+                        try {
+                            val usm = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+                            val end = System.currentTimeMillis()
+                            val cal = java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY,0); set(java.util.Calendar.MINUTE,0); set(java.util.Calendar.SECOND,0) }
+                            val stats = usm.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, cal.timeInMillis, end)
+                            val pm = packageManager
+                            val list = stats.filter { it.totalTimeInForeground > 60000 }
+                                .sortedByDescending { it.totalTimeInForeground }.take(20)
+                                .map { st ->
+                                    val name = try { pm.getApplicationLabel(pm.getApplicationInfo(st.packageName, 0)).toString() } catch (_: Exception) { st.packageName }
+                                    mapOf("name" to name, "minutes" to (st.totalTimeInForeground / 60000).toInt())
+                                }
+                            result.success(list)
+                        } catch (e: Exception) { result.error("usage", e.message, null) }
+                    }
+                    "openUsageAccess" -> { startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)); result.success(true) }
+                    "dial" -> { val n = call.argument<String>("number") ?: ""; startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$n"))); result.success(true) }
+                    "openCast" -> { try { startActivity(Intent(Settings.ACTION_CAST_SETTINGS)) } catch (_: Exception) { startActivity(Intent(Settings.ACTION_SETTINGS)) }; result.success(true) }
+                    else -> result.notImplemented()
+                }
+            }
 
         sharedTextChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
